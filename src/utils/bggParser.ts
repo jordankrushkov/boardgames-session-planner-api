@@ -56,24 +56,30 @@ export const parseGamesXml = (xml: string): BggGame[] => {
   }
 
   return ensureArray(result.items.item)
-    .filter((item) => item['@_type'] === 'boardgame')
+    .filter((item) => item['@_type'] === 'boardgame' || item['@_type'] === 'boardgameexpansion')
     .map((item): BggGame => {
-      const primaryName = ensureArray(item.name)
-        .find((n) => n['@_type'] === 'primary')
+  const names = ensureArray(item.name)
+  const primaryName = names.find((n) => n['@_type'] === 'primary')
 
-      if (!primaryName) {
-        throw new Error(`Game ${item['@_id']} has no primary name`)
-      }
+  if (!primaryName) throw new Error(`Game ${item['@_id']} has no primary name`)
+
+  const alternateNames = names
+    .filter((n) => n['@_type'] === 'alternate')
+    .map((n) => n['@_value'])
 
       return {
         bggId: parseInt(item['@_id'], 10),
         name: primaryName['@_value'],
+        alternateNames,
+        isExpansion: item['@_type'] === 'boardgameexpansion',
         year: parseNumber(item.yearpublished?.['@_value']),
         description: item.description
           ? item.description
               .replace(/&#10;/g, '\n')
               .replace(/&amp;/g, '&')
               .replace(/&ndash;/g, '–')
+              .replace(/&mdash;/g, '—')
+              .replace(/&quot;/g, '"')
               .trim()
           : '',
         minPlayers: parseNumber(item.minplayers?.['@_value']),
@@ -81,15 +87,17 @@ export const parseGamesXml = (xml: string): BggGame[] => {
         minPlaytime: parseNumber(item.minplaytime?.['@_value']),
         maxPlaytime: parseNumber(item.maxplaytime?.['@_value']),
         suggestedPlayers: getSuggestedPlayers(item),
-        bggRating: parseNumber(
-          item.statistics?.ratings?.average?.['@_value']
-        ),
+        bggRating: parseNumber(item.statistics?.ratings?.average?.['@_value']),
         bggRank: getBggRank(item),
+        complexity: parseNumber(item.statistics?.ratings?.averageweight?.['@_value']),
+        usersRated: parseNumber(item.statistics?.ratings?.usersrated?.['@_value']),
         imageUrl: item.image?.trim() ?? null,
         thumbnailUrl: item.thumbnail?.trim() ?? null,
         categories: getLinks(item, 'boardgamecategory'),
         mechanics: getLinks(item, 'boardgamemechanic'),
         designers: getLinks(item, 'boardgamedesigner'),
+        artists: getLinks(item, 'boardgameartist'),
+        publishers: getLinks(item, 'boardgamepublisher'),
       }
     })
 }

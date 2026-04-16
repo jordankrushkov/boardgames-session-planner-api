@@ -1,6 +1,7 @@
 export interface BggGame {
   bggId: number
   name: string
+  alternateNames: string[]
   year: number | null
   description: string
   minPlayers: number | null
@@ -10,11 +11,16 @@ export interface BggGame {
   suggestedPlayers: number | null
   bggRating: number | null
   bggRank: number | null
+  complexity: number | null
+  usersRated: number | null
+  isExpansion: boolean
   imageUrl: string | null
   thumbnailUrl: string | null
   categories: string[]
   mechanics: string[]
   designers: string[]
+  artists: string[]
+  publishers: string[]
 }
 
 export interface BggApiResponse {
@@ -39,6 +45,8 @@ export interface BggRawItem {
   statistics?: {
     ratings: {
       average: { '@_value': string }
+      usersrated: { '@_value': string }
+      averageweight: { '@_value': string }
       ranks: {
         rank: BggRawRank | BggRawRank[]
       }
